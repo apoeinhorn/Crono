@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHRONO CLASH – Cybernetic 4-Spectrum Card Arena</title>
+  <style>
+    :root {
+      --bg-dark: #04060e;
+      --panel-bg: rgba(11, 16, 33, 0.88);
+      --border-glow: rgba(0, 240, 255, 0.45);
+      --red: #ff2a5f;
+      --red-glow: rgba(255, 42, 95, 0.72);
+      --blue: #00d2ff;
+      --blue-glow: rgba(0, 210, 255, 0.72);
+      --green: #00ff88;
+      --green-glow: rgba(0, 255, 136, 0.72);
+      --yellow: #ffd000;
+      --yellow-glow: rgba(255, 208, 0, 0.72);
+      --wild: #c84dff;
+      --wild-glow: rgba(200, 77, 255, 0.8);
+      --ambient: rgba(0, 210, 255, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: #ffffff;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      perspective: 1100px;
+    }
+
+    /* Multi-layered Cyberpunk Perspective Grid */
+    .bg-grid-floor {
+      position: fixed;
+      inset: -60px;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.11) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 42, 95, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridScroll 10s linear infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @keyframes gridScroll {
+      0% { transform: translate(0, 0) scale(1.04); }
+      100% { transform: translate(40px, 40px) scale(1.04); }
+    }
+
+    /* Scanlines & Vignette */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at center, transparent 52%, rgba(2, 4, 12, 0.85) 100%),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 3px,
+          rgba(0, 0, 0, 0.22) 4px
+        );
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Dynamic Ambient Core Glow */
+    .ambient-light {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, var(--ambient) 0%, transparent 72%);
+      transition: background 0.45s ease;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Fullscreen Canvas for Sparks, Lightning, Trails & Fireworks */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 48;
+      pointer-events: none;
+    }
+
+    /* Chromatic Flash Overlay */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, #ffffff 0%, rgba(0, 240, 255, 0.65) 55%, rgba(255, 42, 95, 0.75) 100%);
+      opacity: 0;
+      mix-blend-mode: screen;
+      z-index: 46;
+      pointer-events: none;
+    }
+
+    .flash-active {
+      animation: chromaticFlash 0.55s cubic-bezier(.16,1,.3,1);
+    }
+
+    @keyframes chromaticFlash {
+      0% { opacity: 0.82; transform: scale(1.06); }
+      40% { opacity: 0.35; }
+      100% { opacity: 0; transform: scale(1); }
+    }
+
+    /* Intense Screen Shake */
+    .shake-heavy {
+      animation: overdriveShake 0.58s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes overdriveShake {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      10% { transform: translate3d(-8px, 5px, 0) rotate(-1.2deg); }
+      20% { transform: translate3d(9px, -6px, 0) rotate(1.4deg); }
+      30% { transform: translate3d(-11px, 4px, 0) rotate(-1.5deg); }
+      40% { transform: translate3d(10px, -5px, 0) rotate(1.2deg); }
+      50% { transform: translate3d(-7px, 6px, 0) rotate(-0.8deg); }
+      60% { transform: translate3d(7px, -4px, 0) rotate(0.8deg); }
+      75% { transform: translate3d(-4px, 2px, 0); }
+    }
+
+    /* Victory Laser Beams */
+    .victory-lasers {
+      position: fixed;
+      inset: 0;
+      z-index: 47;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .laser-beam {
+      position: absolute;
+      bottom: -20%;
+      left: 50%;
+      width: 6px;
+      height: 160%;
+      transform-origin: bottom center;
+      filter: blur(2px);
+      opacity: 0.75;
+      animation: sweepLaser 2.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes sweepLaser {
+      0% { transform: translateX(-50%) rotate(-42deg) scaleX(1); }
+      100% { transform: translateX(-50%) rotate(42deg) scaleX(2.2); }
+    }
+
+    .screen {
+      position: relative;
+      z-index: 6;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Lobby */
+    .lobby-wrap {
+      margin: auto 0;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 26px;
+      padding: 22px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 30px rgba(0, 240, 255, 0.14);
+      backdrop-filter: blur(16px);
+      text-align: center;
+      max-height: 94dvh;
+      overflow-y: auto;
+    }
+
+    .logo-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2.2px;
+      padding: 4px 13px;
+      border-radius: 999px;
+      background: rgba(0, 210, 255, 0.18);
+      border: 1px solid rgba(0, 210, 255, 0.55);
+      color: #8cf2ff;
+      margin-bottom: 8px;
+      box-shadow: 0 0 15px rgba(0, 210, 255, 0.35);
+    }
+
+    h1 {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #ff2a5f, #ffd000, #00ff88, #00d2ff, #ff2a5f);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: titleFlow 4s linear infinite;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 16px rgba(0, 210, 255, 0.4));
+    }
+
+    @keyframes titleFlow {
+      to { background-position: 200% center; }
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #b4c4e0;
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 11px;
+      color: #8fa3c7;
+      margin-bottom: 5px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(5, 8, 18, 0.9);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 18px rgba(0, 210, 255, 0.38);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00e1ff, #0066ff);
+      color: #020c1a;
+      box-shadow: 0 6px 24px rgba(0, 210, 255, 0.45);
+      margin-bottom: 9px;
+    }
+
+    .btn-bot {
+      background: linear-gradient(135deg, #00ff88, #00b35f);
+      color: #021a0f;
+      box-shadow: 0 6px 24px rgba(0, 255, 136, 0.4);
+      margin-bottom: 9px;
+    }
+
+    .btn-rank {
+      background: linear-gradient(135deg, #ffd000, #ff7b00);
+      color: #1c0d00;
+      box-shadow: 0 6px 24px rgba(255, 208, 0, 0.4);
+      margin-bottom: 12px;
+    }
+
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .join-row input {
+      text-align: center;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      flex: 1;
+    }
+
+    .btn-join {
+      width: auto;
+      padding: 0 18px;
+      background: linear-gradient(135deg, #ff2a5f, #ff6a00);
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(255, 42, 95, 0.45);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #6b7fa6;
+      font-size: 11px;
+      font-weight: 800;
+      margin: 12px 0;
+    }
+
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .room-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(0, 210, 255, 0.1);
+      border: 1.5px dashed rgba(0, 210, 255, 0.6);
+      box-shadow: inset 0 0 20px rgba(0, 210, 255, 0.15);
+    }
+
+    .room-code-display {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #00f0ff;
+      margin: 4px 0;
+      text-shadow: 0 0 22px rgba(0, 240, 255, 0.85);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 8px 12px;
+      gap: 6px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .player-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #556480;
+    }
+
+    .status-dot.active {
+      background: #00ff88;
+      box-shadow: 0 0 14px #00ff88, 0 0 24px #00ff88;
+      animation: dotPulse 0.9s infinite alternate;
+    }
+
+    @keyframes dotPulse {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.35); }
+    }
+
+    .badge-count {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      background: rgba(255, 42, 95, 0.2);
+      border: 1px solid rgba(255, 42, 95, 0.55);
+      color: #ff85a3;
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-sound {
+      background: rgba(0, 210, 255, 0.18);
+      border: 1px solid rgba(0, 210, 255, 0.5);
+      color: #8cf2ff;
+    }
+
+    /* Opponent Hand */
+    .opponent-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .opponent-cards {
+      display: flex;
+      justify-content: center;
+      height: 52px;
+    }
+
+    .mini-back {
+      width: 34px;
+      height: 50px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #1a2847, #0b1224);
+      border: 1.5px solid rgba(0, 210, 255, 0.6);
+      margin-left: -13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      color: #00f0ff;
+      font-weight: 900;
+    }
+
+    .mini-back:first-child {
+      margin-left: 0;
+    }
+
+    /* Center Arena */
+    .arena {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: auto 0;
+      position: relative;
+    }
+
+    /* Combo Streak Badge */
+    .combo-badge {
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #ff2a5f, #ff8800, #ffd000);
+      color: #140500;
+      box-shadow: 0 0 22px rgba(255, 123, 0, 0.85);
+      animation: firePulse 0.6s infinite alternate;
+    }
+
+    @keyframes firePulse {
+      from { transform: scale(1); box-shadow: 0 0 16px rgba(255, 123, 0, 0.7); }
+      to { transform: scale(1.09); box-shadow: 0 0 28px rgba(255, 42, 95, 0.95); }
+    }
+
+    /* Floating Combat Text (+2, +4 OVERLOAD!, BOMBE!, REFLEKT!) */
+    .floating-callout {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 49;
+      text-shadow: 0 0 20px currentColor, 0 4px 12px rgba(0, 0, 0, 0.9);
+      animation: calloutFly 1.15s cubic-bezier(.16,1,.3,1) forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes calloutFly {
+      0% { transform: translate(-50%, -20%) scale(0.4); opacity: 0; }
+      25% { transform: translate(-50%, -55%) scale(1.25); opacity: 1; }
+      75% { transform: translate(-50%, -85%) scale(1.05); opacity: 1; }
+      100% { transform: translate(-50%, -125%) scale(0.9); opacity: 0; }
+    }
+
+    /* 3D Spinning Energy Shield Dome */
+    .shield-dome {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 3px dashed #00f0ff;
+      box-shadow: 0 0 35px rgba(0, 240, 255, 0.75), inset 0 0 35px rgba(0, 240, 255, 0.5);
+      pointer-events: none;
+      z-index: 4;
+      animation: domeSpin 0.95s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+
+    @keyframes domeSpin {
+      0% { transform: scale(0.2) rotate(0deg); opacity: 1; }
+      60% { transform: scale(1.15) rotate(220deg); opacity: 0.9; }
+      100% { transform: scale(1.6) rotate(360deg); opacity: 0; }
+    }
+
+    /* Multi-Ring Plasma Shockwave */
+    .shockwave {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 5px solid #00f0ff;
+      pointer-events: none;
+      animation: shockExpand 0.75s cubic-bezier(.12,.8,.24,1) forwards;
+      z-index: 3;
+    }
+
+    @keyframes shockExpand {
+      0% { transform: scale(0.35); opacity: 1; border-width: 8px; }
+      100% { transform: scale(4.4); opacity: 0; border-width: 1px; }
+    }
+
+    .turn-banner {
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      transition: all 0.25s ease;
+    }
+
+    .turn-banner.my-turn {
+      background: rgba(0, 255, 136, 0.2);
+      border-color: #00ff88;
+      color: #8affc8;
+      box-shadow: 0 0 26px rgba(0, 255, 136, 0.45);
+    }
+
+    .piles-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      position: relative;
+      z-index: 5;
+    }
+
+    /* 3D Holographic Foil Cards */
+    .card {
+      width: 98px;
+      height: 144px;
+      border-radius: 16px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(.18,.89,.32,1.28), box-shadow 0.22s ease, opacity 0.2s ease;
+      background: #101626;
+      border: 3px solid #fff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      flex-shrink: 0;
+      transform-style: preserve-3d;
+    }
+
+    .card-pop {
+      animation: cardHyperSlam 0.38s cubic-bezier(.16,1.15,.32,1.28);
+    }
+
+    @keyframes cardHyperSlam {
+      0% { transform: scale(1.65) rotate(-18deg) translateY(30px); opacity: 0.3; filter: brightness(1.8); }
+      65% { transform: scale(0.95) rotate(3deg); opacity: 1; filter: brightness(1.25); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      pointer-events: none;
+    }
+
+    /* Animated Prism Foil Glare */
+    .card::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -70%;
+      width: 240%;
+      height: 220%;
+      background: linear-gradient(
+        115deg,
+        transparent 32%,
+        rgba(255, 255, 255, 0.36) 48%,
+        rgba(0, 240, 255, 0.25) 52%,
+        transparent 68%
+      );
+      transform: rotate(18deg);
+      animation: holoPrismSweep 3.4s infinite linear;
+      pointer-events: none;
+    }
+
+    @keyframes holoPrismSweep {
+      0% { transform: translateX(-42%) rotate(18deg); }
+      100% { transform: translateX(42%) rotate(18deg); }
+    }
+
+    .card.red {
+      background: radial-gradient(circle at 28% 22%, #ff6b8f, #8f082b);
+      border-color: var(--red);
+      box-shadow: 0 8px 28px var(--red-glow), inset 0 0 14px rgba(255, 120, 150, 0.45);
+    }
+
+    .card.blue {
+      background: radial-gradient(circle at 28% 22%, #66e6ff, #004e85);
+      border-color: var(--blue);
+      box-shadow: 0 8px 28px var(--blue-glow), inset 0 0 14px rgba(120, 230, 255, 0.45);
+    }
+
+    .card.green {
+      background: radial-gradient(circle at 28% 22%, #66ffb8, #006b38);
+      border-color: var(--green);
+      box-shadow: 0 8px 28px var(--green-glow), inset 0 0 14px rgba(120, 255, 190, 0.45);
+    }
+
+    .card.yellow {
+      background: radial-gradient(circle at 28% 22%, #ffea75, #a37700);
+      border-color: var(--yellow);
+      box-shadow: 0 8px 28px var(--yellow-glow), inset 0 0 14px rgba(255, 240, 140, 0.55);
+      color: #141100;
+    }
+
+    .card.wild {
+      background: conic-gradient(from 45deg, #ff2a5f, #ffd000, #00ff88, #00d2ff, #c84dff, #ff2a5f);
+      border-color: #ffffff;
+      box-shadow: 0 8px 32px var(--wild-glow);
+    }
+
+    .card.wild .card-inner-bg {
+      position: absolute;
+      inset: 7px;
+      background: radial-gradient(circle at center, #1d2442, #0c1021);
+      border-radius: 10px;
+      z-index: 0;
+    }
+
+    .card-corner {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 900;
+      z-index: 1;
+    }
+
+    .card-corner.tl { top: 8px; left: 10px; }
+    .card-corner.br { bottom: 8px; right: 10px; transform: rotate(180deg); }
+
+    .card-center {
+      position: relative;
+      z-index: 1;
+      font-size: 38px;
+      line-height: 1;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card.yellow .card-center {
+      text-shadow: none;
+    }
+
+    .card-label {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      opacity: 0.96;
+    }
+
+    .draw-deck {
+      background: linear-gradient(135deg, #192847, #090e1c);
+      border: 2.5px solid #00e1ff;
+      box-shadow: 0 8px 28px rgba(0, 210, 255, 0.48), inset 0 0 16px rgba(0, 210, 255, 0.25);
+      color: #00f0ff;
+    }
+
+    .draw-deck:active {
+      transform: scale(0.91) rotate(-4deg);
+    }
+
+    .active-color-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: rgba(10, 15, 30, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .color-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px #fff;
+    }
+
+    /* Player Hand */
+    .hand-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hand-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .chrono-btn {
+      background: linear-gradient(135deg, #ffd000, #ff4d00);
+      color: #140500;
+      border: 2px solid #fff;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(255, 208, 0, 0.85);
+      animation: pulseBtn 0.65s infinite alternate;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.11); }
+    }
+
+    .player-hand {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 16px 6px 14px;
+      scrollbar-width: none;
+    }
+
+    .player-hand::-webkit-scrollbar {
+      display: none;
+    }
+
+    .player-hand .card {
+      width: 82px;
+      height: 122px;
+    }
+
+    .player-hand .card.playable {
+      transform: translateY(-12px) rotateX(6deg);
+      box-shadow: 0 14px 28px rgba(0, 240, 255, 0.55);
+    }
+
+    .player-hand .card.playable:active {
+      transform: translateY(-20px) scale(1.08);
+    }
+
+    .player-hand .card.disabled {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 14, 0.86);
+      backdrop-filter: blur(12px);
+      z-index: 52;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-card {
+      background: #0e1429;
+      border: 1.5px solid rgba(0, 240, 255, 0.5);
+      border-radius: 24px;
+      padding: 22px 18px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), inset 0 0 24px rgba(0, 240, 255, 0.12);
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .color-choice {
+      height: 70px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease;
+    }
+
+    .color-choice:active {
+      transform: scale(0.94);
+    }
+
+    /* Leaderboard Table */
+    .rank-list {
+      margin: 14px 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      padding-right: 2px;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .rank-item.top1 {
+      background: linear-gradient(90deg, rgba(255, 208, 0, 0.24), rgba(255, 136, 0, 0.1));
+      border-color: rgba(255, 208, 0, 0.65);
+    }
+
+    .rank-item.top2 {
+      background: linear-gradient(90deg, rgba(0, 210, 255, 0.2), rgba(0, 119, 255, 0.08));
+      border-color: rgba(0, 210, 255, 0.5);
+    }
+
+    .rank-item.top3 {
+      background: linear-gradient(90deg, rgba(255, 42, 95, 0.2), rgba(255, 123, 0, 0.08));
+      border-color: rgba(255, 42, 95, 0.5);
+    }
+
+    .rank-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-pos {
+      font-size: 16px;
+      font-weight: 900;
+      width: 28px;
+      text-align: center;
+    }
+
+    .rank-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .rank-sub {
+      font-size: 11px;
+      color: #9bb4d8;
+    }
+
+    .rank-stats {
+      text-align: right;
+    }
+
+    .rank-pts {
+      font-size: 14px;
+      font-weight: 900;
+      color: #00ff88;
+    }
+
+    .rank-wl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 15, 30, 0.96);
+      border: 1.5px solid #00f0ff;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 60;
+      box-shadow: 0 8px 28px rgba(0, 240, 255, 0.35);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      max-width: 92%;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid-floor"></div>
+  <div class="ambient-light" id="ambientLight"></div>
+  <div class="scanlines"></div>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <div class="victory-lasers hidden" id="victoryLasers">
+    <div class="laser-beam" style="background:linear-gradient(to top, #00f0ff, transparent); animation-delay:0s;"></div>
+    <div class="laser-beam" style="background:linear-gradient(to top, #ff2a5f, transparent); animation-delay:-0.9s;"></div>
+    <div class="laser-beam" style="background:linear-gradient(to top, #00ff88, transparent); animation-delay:-1.7s;"></div>
+    <div class="laser-beam" style="background:linear-gradient(to top, #ffd000, transparent); animation-delay:-2.1s;"></div>
+  </div>
+  <canvas id="fxCanvas"></canvas>
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- LOBBY SCREEN -->
+  <div class="screen" id="lobbyScreen">
+    <div class="lobby-wrap">
+      <div class="logo-badge">4 SPEKTREN • 2 HANDYS • OVERDRIVE</div>
+      <h1>CHRONO CLASH</h1>
+      <p class="subtitle">Taktisches 4-Farben-Karten-Duell mit Cyber-Spezialkarten, Overdrive-Effekten & globaler Rangliste.</p>
+
+      <div class="input-group">
+        <label for="playerNameInput">DEIN CYBER-NAME (FÜR DIE RANGLISTE)</label>
+        <input type="text" id="playerNameInput" maxlength="14" placeholder="z.B. CyberAce" />
+      </div>
+
+      <button class="btn btn-primary" id="createRoomBtn">📱 2-Handy Arena erstellen</button>
+      <button class="btn btn-bot" id="playBotBtn">🤖 Sofort gegen NEXUS-KI spielen</button>
+      <button class="btn btn-rank" id="openLeaderboardBtn">🏆 Globale Rangliste ansehen</button>
+
+      <div class="divider">ODER MIT CODE BEITRETEN</div>
+
+      <div class="join-row">
+        <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" placeholder="CODE" />
+        <button class="btn btn-join" id="joinRoomBtn">BEITRETEN</button>
+      </div>
+
+      <div class="room-box hidden" id="waitingBox">
+        <div style="font-size:12px; color:#9bb4d8; font-weight:800;">GIB DIESEN CODE AUF DEM 2. HANDY EIN:</div>
+        <div class="room-code-display" id="displayRoomCode">----</div>
+        <div style="font-size:12px; color:#00ff88;" id="waitingStatus">Warte auf Mitspieler...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen hidden" id="gameScreen">
+    <div class="top-bar">
+      <div class="player-pill">
+        <span class="status-dot" id="oppDot"></span>
+        <span id="oppNameLabel">Gegner</span>
+        <span class="badge-count" id="oppCountLabel">7 Karten</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-mini btn-sound" id="soundToggleBtn">🔊</button>
+        <button class="btn-mini" id="leaveBtn">BEENDEN</button>
+      </div>
+    </div>
+
+    <div class="opponent-area">
+      <div class="opponent-cards" id="oppCardsContainer"></div>
+    </div>
+
+    <div class="arena" id="arenaCenter">
+      <div class="combo-badge hidden" id="comboBadge">🔥 2x OVERDRIVE COMBO!</div>
+      <div class="turn-banner" id="turnBanner">Warte auf Zug...</div>
+
+      <div class="piles-row">
+        <div class="card draw-deck" id="drawPileBtn">
+          <div style="font-size:28px;">⚡</div>
+          <div style="font-size:11px; margin-top:4px; letter-spacing:1px;">ZIEHEN</div>
+        </div>
+        <div id="discardPileSlot"></div>
+      </div>
+
+      <div class="active-color-pill">
+        <span class="color-swatch" id="activeColorSwatch"></span>
+        <span id="activeColorText">AKTIVE FARBE: ROT</span>
+      </div>
+    </div>
+
+    <div class="hand-section">
+      <div class="hand-controls">
+        <div class="player-pill">
+          <span class="status-dot" id="myDot"></span>
+          <span id="myNameLabel">Du</span>
+          <span class="badge-count" id="myCountLabel">7 Karten</span>
+        </div>
+        <button class="chrono-btn hidden" id="chronoCallBtn">⚡ CHRONO! (LETZTE KARTE)</button>
+      </div>
+      <div class="player-hand" id="playerHandContainer"></div>
+    </div>
+  </div>
+
+  <!-- COLOR PICKER MODAL -->
+  <div class="modal-backdrop hidden" id="colorModal">
+    <div class="modal-card">
+      <h3 style="font-size:19px; font-weight:900;">SPEKTRUM WÄHLEN</h3>
+      <p style="font-size:12px; color:#9bb4d8; margin-top:4px;">Bestimme die nächste Arena-Farbe</p>
+      <div class="color-grid">
+        <button class="color-choice" style="background:#ff2a5f;" data-color="red">ROT</button>
+        <button class="color-choice" style="background:#00d2ff; color:#041524;" data-color="blue">BLAU</button>
+        <button class="color-choice" style="background:#00ff88; color:#042414;" data-color="green">GRÜN</button>
+        <button class="color-choice" style="background:#ffd000; color:#241c00;" data-color="yellow">GELB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div class="modal-backdrop hidden" id="leaderboardModal">
+    <div class="modal-card">
+      <div style="font-size:34px; margin-bottom:4px;">🏆</div>
+      <h3 style="font-size:20px; font-weight:900;">GLOBALE RANGLISTE</h3>
+      <p style="font-size:12px; color:#9bb4d8; margin-top:2px;">Sieg = +25 Pkt • Niederlage = +5 Pkt</p>
+      <div class="rank-list" id="rankListContainer">
+        <div style="text-align:center; color:#9bb4d8; padding:20px;">Lade Rangliste...</div>
+      </div>
+      <button class="btn btn-primary" id="closeLeaderboardBtn">SCHLIESSEN</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div class="modal-backdrop hidden" id="gameOverModal">
+    <div class="modal-card">
+      <div style="font-size:52px; margin-bottom:6px;" id="winnerEmoji">🏆</div>
+      <h2 style="font-size:25px; font-weight:900;" id="winnerTitle">GEWONNEN!</h2>
+      <p style="font-size:13px; color:#b4c4e0; margin:8px 0 14px;" id="winnerSubtitle">Alle Karten erfolgreich abgelegt.</p>
+      <button class="btn btn-rank" id="gameOverRankBtn">🏆 RANGLISTE ANSEHEN</button>
+      <button class="btn btn-primary" id="backToLobbyBtn">ZURÜCK ZUR LOBBY</button>
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "https://kartenspiel-404c0-default-rtdb.europe-west1.firebasedatabase.app";
+    const COLORS = ["red", "blue", "green", "yellow"];
+    const COLOR_NAMES = {
+      red: "ROT",
+      blue: "BLAU",
+      green: "GRÜN",
+      yellow: "GELB",
+      wild: "PRISMA"
+    };
+    const COLOR_HEX = {
+      red: "#ff2a5f",
+      blue: "#00d2ff",
+      green: "#00ff88",
+      yellow: "#ffd000",
+      wild: "#c84dff"
+    };
+
+    let mode = null; // 'bot' | 'online'
+    let roomCode = null;
+    let myRole = "p1"; // 'p1' | 'p2'
+    let myName = "Spieler";
+    let pollTimer = null;
+    let botTimer = null;
+    let pendingWildCardIndex = null;
+    let chronoSaid = false;
+    let gameState = null;
+    let statsRecordedForMatch = false;
+    let soundEnabled = true;
+    let comboStreak = 0;
+
+    const lobbyScreen = document.getElementById("lobbyScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const roomCodeInput = document.getElementById("roomCodeInput");
+    const waitingBox = document.getElementById("waitingBox");
+    const displayRoomCode = document.getElementById("displayRoomCode");
+    const colorModal = document.getElementById("colorModal");
+    const leaderboardModal = document.getElementById("leaderboardModal");
+    const gameOverModal = document.getElementById("gameOverModal");
+    const victoryLasers = document.getElementById("victoryLasers");
+    const toastEl = document.getElementById("toast");
+
+    playerNameInput.value = localStorage.getItem("cc_name") || "CyberAce";
+
+    // --- WEB AUDIO SYNTHESIZER FX ---
+    let audioCtx = null;
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "play") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(360 + comboStreak * 45, now);
+          osc.frequency.exponentialRampToValueAtTime(760 + comboStreak * 55, now + 0.12);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === "draw") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === "bomb") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(175, now);
+          osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+          gain.gain.setValueAtTime(0.36, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.56);
+          osc.start(now);
+          osc.stop(now + 0.56);
+        } else if (type === "lightning") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else if (type === "shield") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(960, now + 0.28);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === "win") {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.1);
+            g.gain.setValueAtTime(0.2, now + idx * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.34);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.1);
+            o.stop(now + idx * 0.1 + 0.34);
+          });
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? "🔊" : "🔇";
+    });
+
+    // --- OVERDRIVE CANVAS FX ENGINE (AMBIENT EMBERS, LIGHTNING, TRAILS, SHOCKWAVES, FIREWORKS) ---
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let lightningBolts = [];
+    let trails = [];
+    let embers = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Initialize floating cyber energy embers
+    for (let i = 0; i < 36; i++) {
+      embers.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vy: -(Math.random() * 0.7 + 0.25),
+        vx: (Math.random() - 0.5) * 0.4,
+        size: Math.random() * 2.4 + 1,
+        alpha: Math.random() * 0.55 + 0.15,
+        color: ["#00d2ff", "#ff2a5f", "#00ff88", "#ffd000"][i % 4]
+      });
+    }
+
+    function spawnParticles(x, y, colorHex, count = 36, speed = 8.5) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const vel = (Math.random() * 0.75 + 0.25) * speed;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * vel,
+          vy: Math.sin(angle) * vel,
+          size: Math.random() * 5.5 + 2.5,
+          color: colorHex,
+          alpha: 1,
+          decay: Math.random() * 0.022 + 0.015,
+          gravity: 0.12
+        });
+      }
+    }
+
+    function spawnLightning(x1, y1, x2, y2, colorHex = "#00f0ff") {
+      const segments = [];
+      const steps = 12;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const jitter = i === 0 || i === steps ? 0 : (Math.random() - 0.5) * 52;
+        segments.push({
+          x: x1 + (x2 - x1) * t + jitter,
+          y: y1 + (y2 - y1) * t + jitter * 0.6
+        });
+      }
+      lightningBolts.push({ segments, color: colorHex, alpha: 1 });
+    }
+
+    function spawnCardTrail(fromX, fromY, toX, toY, colorHex) {
+      trails.push({
+        x1: fromX,
+        y1: fromY,
+        x2: toX,
+        y2: toY,
+        color: colorHex,
+        alpha: 0.95
+      });
+    }
+
+    function spawnConfettiFireworks() {
+      const palette = ["#ff2a5f", "#00d2ff", "#00ff88", "#ffd000", "#c84dff"];
+      for (let b = 0; b < 4; b++) {
+        setTimeout(() => {
+          const bx = canvas.width * (0.2 + Math.random() * 0.6);
+          const by = canvas.height * (0.18 + Math.random() * 0.35);
+          const col = palette[b % palette.length];
+          spawnParticles(bx, by, col, 55, 11);
+          spawnLightning(canvas.width / 2, canvas.height, bx, by, col);
+        }, b * 240);
+      }
+      for (let i = 0; i < 130; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 180,
+          vx: (Math.random() - 0.5) * 7,
+          vy: Math.random() * 4.5 + 2.5,
+          size: Math.random() * 7 + 4,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          alpha: 1,
+          decay: 0.0055,
+          gravity: 0.05
+        });
+      }
+    }
+
+    function renderFxCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Floating Cyber Embers
+      for (const e of embers) {
+        e.x += e.vx;
+        e.y += e.vy;
+        if (e.y < -10) {
+          e.y = canvas.height + 10;
+          e.x = Math.random() * canvas.width;
+        }
+        ctx.save();
+        ctx.globalAlpha = e.alpha;
+        ctx.fillStyle = e.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = e.color;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Card Trajectory Trails
+      for (let i = trails.length - 1; i >= 0; i--) {
+        const tr = trails[i];
+        tr.alpha -= 0.045;
+        if (tr.alpha <= 0) {
+          trails.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = tr.alpha;
+        const grad = ctx.createLinearGradient(tr.x1, tr.y1, tr.x2, tr.y2);
+        grad.addColorStop(0, "transparent");
+        grad.addColorStop(1, tr.color);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 14 * tr.alpha;
+        ctx.lineCap = "round";
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = tr.color;
+        ctx.beginPath();
+        ctx.moveTo(tr.x1, tr.y1);
+        ctx.lineTo(tr.x2, tr.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Electric Lightning Bolts
+      for (let i = lightningBolts.length - 1; i >= 0; i--) {
+        const bolt = lightningBolts[i];
+        bolt.alpha -= 0.06;
+        if (bolt.alpha <= 0) {
+          lightningBolts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = bolt.alpha;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3.5;
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = bolt.color;
+        ctx.beginPath();
+        bolt.segments.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Explosion & Confetti Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderFxCanvas);
+    }
+    renderFxCanvas();
+
+    function triggerShockwave(colorHex, multiRing = false) {
+      const arena = document.getElementById("arenaCenter");
+      const count = multiRing ? 3 : 1;
+      for (let r = 0; r < count; r++) {
+        setTimeout(() => {
+          const ring = document.createElement("div");
+          ring.className = "shockwave";
+          ring.style.borderColor = colorHex;
+          ring.style.boxShadow = `0 0 28px ${colorHex}`;
+          arena.appendChild(ring);
+          setTimeout(() => ring.remove(), 780);
+        }, r * 110);
+      }
+    }
+
+    function triggerShieldDome() {
+      const arena = document.getElementById("arenaCenter");
+      const dome = document.createElement("div");
+      dome.className = "shield-dome";
+      arena.appendChild(dome);
+      setTimeout(() => dome.remove(), 980);
+    }
+
+    function triggerCallout(text, colorHex = "#00f0ff") {
+      const el = document.createElement("div");
+      el.className = "floating-callout";
+      el.textContent = text;
+      el.style.color = colorHex;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1180);
+    }
+
+    function triggerFlash() {
+      const fl = document.getElementById("flashOverlay");
+      fl.classList.remove("flash-active");
+      void fl.offsetWidth;
+      fl.classList.add("flash-active");
+    }
+
+    function triggerHeavyShake() {
+      document.body.classList.remove("shake-heavy");
+      void document.body.offsetWidth;
+      document.body.classList.add("shake-heavy");
+    }
+
+    function triggerCardOverdriveEffects(card, chosenColor, fromPlayer = true) {
+      const slot = document.getElementById("discardPileSlot");
+      const rect = slot.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const hex = COLOR_HEX[chosenColor] || "#00f0ff";
+
+      // Trajectory trail from hand or opponent to center
+      const originY = fromPlayer ? window.innerHeight - 80 : 85;
+      spawnCardTrail(window.innerWidth * 0.5, originY, cx, cy, hex);
+
+      if (card.type === "bomb") {
+        playSound("bomb");
+        triggerHeavyShake();
+        triggerFlash();
+        triggerShockwave("#ff2a5f", true);
+        triggerCallout("💣 +3 BOMBE!", "#ff2a5f");
+        spawnParticles(cx, cy, "#ff2a5f", 55, 13);
+        spawnParticles(cx, cy, "#ffd000", 45, 10);
+        spawnLightning(cx - 110, cy - 110, cx + 110, cy + 110, "#ff2a5f");
+        spawnLightning(cx + 110, cy - 110, cx - 110, cy + 110, "#ffd000");
+      } else if (card.type === "wild4") {
+        playSound("lightning");
+        triggerHeavyShake();
+        triggerFlash();
+        triggerShockwave(hex, true);
+        triggerCallout("⚡ +4 OVERLOAD!", hex);
+        spawnParticles(cx, cy, hex, 48, 11);
+        spawnLightning(cx, cy - 160, cx, cy + 160, hex);
+        spawnLightning(cx - 140, cy, cx + 140, cy, "#ffffff");
+      } else if (card.type === "draw2") {
+        playSound("lightning");
+        triggerHeavyShake();
+        triggerShockwave(hex, true);
+        triggerCallout("⚡ +2 SCHOCK!", hex);
+        spawnParticles(cx, cy, hex, 38, 9.5);
+        spawnLightning(cx - 90, cy - 120, cx + 90, cy + 120, hex);
+      } else if (card.type === "shield") {
+        playSound("shield");
+        triggerShieldDome();
+        triggerCallout("🛡️ ENERGIESCHILD!", "#00f0ff");
+        spawnParticles(cx, cy, "#00f0ff", 34, 8);
+      } else if (card.type === "skip") {
+        playSound("lightning");
+        triggerShockwave(hex, false);
+        triggerCallout("🚫 BLOCKIERT!", hex);
+        spawnParticles(cx, cy, hex, 30, 8);
+      } else if (card.type === "wild") {
+        playSound("shield");
+        triggerFlash();
+        triggerShockwave(hex, true);
+        triggerCallout(`🌈 ${COLOR_NAMES[chosenColor]}!`, hex);
+        spawnParticles(cx, cy, hex, 36, 9);
+      } else {
+        playSound("play");
+        spawnParticles(cx, cy, hex, 20, 6);
+      }
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.add("hidden"), 2500);
+    }
+
+    // --- LEADERBOARD FIREBASE SYNC ---
+    function sanitizeKey(name) {
+      return name.trim().toLowerCase().replace(/[^a-z0-9äöüß_-]/g, "_").slice(0, 20) || "spieler";
+    }
+
+    async function recordMatchResult(playerName, didWin) {
+      if (!playerName || playerName === "NEXUS-KI" || playerName === "Wartet...") return;
+      const key = sanitizeKey(playerName);
+      try {
+        const res = await fetch(`${DB_URL}/leaderboard/${key}.json`);
+        const existing = (await res.json()) || {
+          name: playerName.trim(),
+          wins: 0,
+          losses: 0,
+          points: 0
+        };
+
+        existing.name = playerName.trim();
+        if (didWin) {
+          existing.wins = (existing.wins || 0) + 1;
+          existing.points = (existing.points || 0) + 25;
+        } else {
+          existing.losses = (existing.losses || 0) + 1;
+          existing.points = (existing.points || 0) + 5;
+        }
+        existing.updatedAt = Date.now();
+
+        await fetch(`${DB_URL}/leaderboard/${key}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(existing)
+        });
+      } catch (e) {}
+    }
+
+    async function loadAndShowLeaderboard() {
+      leaderboardModal.classList.remove("hidden");
+      const container = document.getElementById("rankListContainer");
+      container.innerHTML = `<div style="text-align:center; color:#9bb4d8; padding:20px;">Lade globale Rangliste...</div>`;
+
+      try {
+        const res = await fetch(`${DB_URL}/leaderboard.json`);
+        if (!res.ok) {
+          container.innerHTML = `<div style="text-align:center; color:#ff7a9b; padding:16px;">Zugriff verweigert. Bitte Firebase Rules prüfen.</div>`;
+          return;
+        }
+        const data = await res.json();
+        if (!data) {
+          container.innerHTML = `<div style="text-align:center; color:#9bb4d8; padding:20px;">Noch keine Spiele eingetragen. Starte das erste Match!</div>`;
+          return;
+        }
+
+        const list = Object.values(data).sort((a, b) => {
+          if ((b.points || 0) !== (a.points || 0)) return (b.points || 0) - (a.points || 0);
+          return (b.wins || 0) - (a.wins || 0);
+        });
+
+        container.innerHTML = "";
+        list.forEach((entry, index) => {
+          const pos = index + 1;
+          const wins = entry.wins || 0;
+          const losses = entry.losses || 0;
+          const total = wins + losses;
+          const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+
+          let topClass = "";
+          let medal = `#${pos}`;
+          if (pos === 1) { topClass = "top1"; medal = "🥇"; }
+          else if (pos === 2) { topClass = "top2"; medal = "🥈"; }
+          else if (pos === 3) { topClass = "top3"; medal = "🥉"; }
+
+          const item = document.createElement("div");
+          item.className = `rank-item ${topClass}`;
+          item.innerHTML = `
+            <div class="rank-left">
+              <div class="rank-pos">${medal}</div>
+              <div>
+                <div class="rank-name">${escapeHtml(entry.name)}</div>
+                <div class="rank-sub">${total} Spiele • ${rate}% Siegquote</div>
+              </div>
+            </div>
+            <div class="rank-stats">
+              <div class="rank-pts">${entry.points || 0} PKT</div>
+              <div class="rank-wl">${wins}S / ${losses}N</div>
+            </div>
+          `;
+          container.appendChild(item);
+        });
+      } catch (e) {
+        container.innerHTML = `<div style="text-align:center; color:#ff7a9b; padding:16px;">Netzwerkfehler beim Laden der Rangliste.</div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    document.getElementById("openLeaderboardBtn").addEventListener("click", loadAndShowLeaderboard);
+    document.getElementById("gameOverRankBtn").addEventListener("click", loadAndShowLeaderboard);
+    document.getElementById("closeLeaderboardBtn").addEventListener("click", () => {
+      leaderboardModal.classList.add("hidden");
+    });
+
+    // --- 4-SPECTRUM CARD ENGINE ---
+    function buildDeck() {
+      const deck = [];
+      for (const color of COLORS) {
+        deck.push({ color, value: "0", type: "number" });
+        for (let i = 1; i <= 9; i++) {
+          deck.push({ color, value: String(i), type: "number" });
+          deck.push({ color, value: String(i), type: "number" });
+        }
+        for (let k = 0; k < 2; k++) {
+          deck.push({ color, value: "+2", type: "draw2" });
+          deck.push({ color, value: "🚫", type: "skip" });
+          deck.push({ color, value: "🛡️", type: "shield" });
+        }
+      }
+      for (let w = 0; w < 4; w++) {
+        deck.push({ color: "wild", value: "🌈", type: "wild" });
+        deck.push({ color: "wild", value: "+4", type: "wild4" });
+      }
+      deck.push({ color: "wild", value: "💣", type: "bomb" });
+      deck.push({ color: "wild", value: "💣", type: "bomb" });
+
+      return shuffle(deck);
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function createInitialState(p1Name, p2Name, isBot) {
+      const deck = buildDeck();
+      const p1Hand = deck.splice(0, 7);
+      const p2Hand = deck.splice(0, 7);
+
+      let firstIdx = deck.findIndex(c => c.type === "number");
+      if (firstIdx === -1) firstIdx = 0;
+      const topCard = deck.splice(firstIdx, 1)[0];
+
+      return {
+        status: isBot ? "playing" : "waiting",
+        turn: "p1",
+        activeColor: topCard.color,
+        topCard: topCard,
+        deck: deck,
+        p1: { name: p1Name, hand: p1Hand, shield: false },
+        p2: { name: p2Name, hand: p2Hand, shield: false },
+        winner: null,
+        moveCount: 0,
+        updatedAt: Date.now()
+      };
+    }
+
+    function isCardPlayable(card, topCard, activeColor) {
+      if (card.color === "wild") return true;
+      if (card.color === activeColor) return true;
+      if (card.value === topCard.value) return true;
+      return false;
+    }
+
+    function getCardLabel(card) {
+      switch (card.type) {
+        case "draw2": return "+2 SCHOCK";
+        case "skip": return "BLOCKADE";
+        case "shield": return "SCHILD";
+        case "wild": return "PRISMA";
+        case "wild4": return "+4 OVERLOAD";
+        case "bomb": return "BOMBE +3";
+        default: return "";
+      }
+    }
+
+    function renderCardHTML(card, extraClass = "") {
+      const label = getCardLabel(card);
+      const wildInner = card.color === "wild" ? `<div class="card-inner-bg"></div>` : "";
+      return `
+        <div class="card ${card.color} ${extraClass}">
+          ${wildInner}
+          <span class="card-corner tl">${card.value}</span>
+          <div class="card-center">
+            <span>${card.value}</span>
+            ${label ? `<span class="card-label">${label}</span>` : ""}
+          </div>
+          <span class="card-corner br">${card.value}</span>
+        </div>
+      `;
+    }
+
+    function drawFromDeck(state, count) {
+      const drawn = [];
+      for (let i = 0; i < count; i++) {
+        if (!state.deck || state.deck.length === 0) {
+          state.deck = buildDeck();
+        }
+        drawn.push(state.deck.pop());
+      }
+      return drawn;
+    }
+
+    function updateAmbientLight(color) {
+      const map = {
+        red: "rgba(255, 42, 95, 0.28)",
+        blue: "rgba(0, 210, 255, 0.28)",
+        green: "rgba(0, 255, 136, 0.28)",
+        yellow: "rgba(255, 208, 0, 0.28)"
+      };
+      document.documentElement.style.setProperty("--ambient", map[color] || map.blue);
+    }
+
+    function renderGame(animateTopCard = false) {
+      if (!gameState) return;
+
+      lobbyScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+
+      const me = gameState[myRole];
+      const oppRole = myRole === "p1" ? "p2" : "p1";
+      const opp = gameState[oppRole];
+      const isMyTurn = gameState.turn === myRole && gameState.status === "playing";
+
+      updateAmbientLight(gameState.activeColor);
+
+      // Update Combo Badge
+      const comboBadge = document.getElementById("comboBadge");
+      if (comboStreak >= 2) {
+        comboBadge.textContent = `🔥 ${comboStreak}x OVERDRIVE COMBO!`;
+        comboBadge.classList.remove("hidden");
+      } else {
+        comboBadge.classList.add("hidden");
+      }
+
+      document.getElementById("myNameLabel").textContent = me.name + (me.shield ? " 🛡️" : "");
+      document.getElementById("myCountLabel").textContent = `${me.hand.length} ${me.hand.length === 1 ? "Karte" : "Karten"}`;
+      document.getElementById("oppNameLabel").textContent = opp.name + (opp.shield ? " 🛡️" : "");
+      document.getElementById("oppCountLabel").textContent = `${opp.hand.length} ${opp.hand.length === 1 ? "Karte" : "Karten"}`;
+
+      document.getElementById("myDot").className = "status-dot" + (isMyTurn ? " active" : "");
+      document.getElementById("oppDot").className = "status-dot" + (!isMyTurn ? " active" : "");
+
+      const oppContainer = document.getElementById("oppCardsContainer");
+      oppContainer.innerHTML = "";
+      const visibleCount = Math.min(opp.hand.length, 12);
+      for (let i = 0; i < visibleCount; i++) {
+        const div = document.createElement("div");
+        div.className = "mini-back";
+        div.textContent = "CC";
+        oppContainer.appendChild(div);
+      }
+
+      const turnBanner = document.getElementById("turnBanner");
+      if (isMyTurn) {
+        turnBanner.textContent = "⚡ DU BIST AM ZUG!";
+        turnBanner.classList.add("my-turn");
+      } else {
+        turnBanner.textContent = `⏳ ${opp.name} ist am Zug...`;
+        turnBanner.classList.remove("my-turn");
+      }
+
+      document.getElementById("discardPileSlot").innerHTML = renderCardHTML(
+        gameState.topCard,
+        animateTopCard ? "card-pop" : ""
+      );
+
+      document.getElementById("activeColorSwatch").style.background = COLOR_HEX[gameState.activeColor] || "#00d2ff";
+      document.getElementById("activeColorText").textContent = `AKTIVE FARBE: ${COLOR_NAMES[gameState.activeColor] || "BLAU"}`;
+
+      const chronoBtn = document.getElementById("chronoCallBtn");
+      if (me.hand.length <= 2 && !chronoSaid) {
+        chronoBtn.classList.remove("hidden");
+      } else {
+        chronoBtn.classList.add("hidden");
+      }
+
+      const handContainer = document.getElementById("playerHandContainer");
+      handContainer.innerHTML = "";
+      me.hand.forEach((card, idx) => {
+        const playable = isMyTurn && isCardPlayable(card, gameState.topCard, gameState.activeColor);
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = renderCardHTML(card, playable ? "playable" : (isMyTurn ? "disabled" : ""));
+        const cardEl = wrapper.firstElementChild;
+        cardEl.addEventListener("click", () => handlePlayCard(idx));
+        handContainer.appendChild(cardEl);
+      });
+
+      if (gameState.winner) {
+        const won = gameState.winner === myRole;
+        if (!statsRecordedForMatch) {
+          statsRecordedForMatch = true;
+          recordMatchResult(me.name, won);
+          if (won) {
+            playSound("win");
+            victoryLasers.classList.remove("hidden");
+            spawnConfettiFireworks();
+          }
+        }
+        document.getElementById("winnerEmoji").textContent = won ? "🏆" : "💀";
+        document.getElementById("winnerTitle").textContent = won ? "ARENA DOMINIERT!" : `${opp.name} GEWINNT!`;
+        document.getElementById("winnerSubtitle").textContent = won
+          ? "+25 Ranglisten-Punkte & 1 Sieg gespeichert!"
+          : "+5 Trostpunkte & 1 Niederlage in der Rangliste gespeichert.";
+        gameOverModal.classList.remove("hidden");
+      } else {
+        gameOverModal.classList.add("hidden");
+        victoryLasers.classList.add("hidden");
+      }
+    }
+
+    async function syncState(animateTopCard = false) {
+      gameState.updatedAt = Date.now();
+      renderGame(animateTopCard);
+
+      if (mode === "online" && roomCode) {
+        try {
+          const res = await fetch(`${DB_URL}/rooms/${roomCode}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(gameState)
+          });
+          if (!res.ok) {
+            showToast("⚠️ Firebase Schreibfehler: Prüfe die Rules!");
+          }
+        } catch (e) {
+          showToast("⚠️ Verbindungsfehler beim Senden.");
+        }
+      } else if (mode === "bot" && gameState.turn === "p2" && !gameState.winner) {
+        clearTimeout(botTimer);
+        botTimer = setTimeout(runBotTurn, 950);
+      }
+    }
+
+    function handlePlayCard(index) {
+      if (!gameState || gameState.turn !== myRole || gameState.winner) return;
+      const me = gameState[myRole];
+      const card = me.hand[index];
+      if (!card) return;
+
+      if (!isCardPlayable(card, gameState.topCard, gameState.activeColor)) {
+        showToast("Passt nicht auf Farbe oder Symbol!");
+        return;
+      }
+
+      if (me.hand.length === 2 && !chronoSaid) {
+        const penalty = drawFromDeck(gameState, 2);
+        me.hand.push(...penalty);
+        triggerCallout("⚠️ +2 STRAFE!", "#ff2a5f");
+        showToast("⚠️ CHRONO vergessen! +2 Strafkarten!");
+      }
+
+      if (card.color === "wild") {
+        pendingWildCardIndex = index;
+        colorModal.classList.remove("hidden");
+        return;
+      }
+
+      executeMove(myRole, index, card.color);
+    }
+
+    document.querySelectorAll(".color-choice").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chosenColor = btn.dataset.color;
+        colorModal.classList.add("hidden");
+        if (pendingWildCardIndex !== null) {
+          const idx = pendingWildCardIndex;
+          pendingWildCardIndex = null;
+          executeMove(myRole, idx, chosenColor);
+        }
+      });
+    });
+
+    function executeMove(actorRole, cardIndex, chosenColor) {
+      const actor = gameState[actorRole];
+      const targetRole = actorRole === "p1" ? "p2" : "p1";
+      const target = gameState[targetRole];
+
+      const playedCard = actor.hand.splice(cardIndex, 1)[0];
+      gameState.topCard = playedCard;
+      gameState.activeColor = chosenColor;
+      gameState.moveCount = (gameState.moveCount || 0) + 1;
+
+      if (actorRole === myRole) {
+        comboStreak += 1;
+      } else {
+        comboStreak = 0;
+      }
+
+      triggerCardOverdriveEffects(playedCard, chosenColor, actorRole === myRole);
+
+      if (actor.hand.length > 1 && actorRole === myRole) {
+        chronoSaid = false;
+      }
+
+      let keepTurn = false;
+
+      if (playedCard.type === "draw2") {
+        if (target.shield) {
+          target.shield = false;
+          actor.hand.push(...drawFromDeck(gameState, 2));
+          triggerShieldDome();
+          triggerCallout("🛡️ REFLEKT +2!", "#00f0ff");
+          showToast("🛡️ Spiegelschild reflektiert +2!");
+        } else {
+          target.hand.push(...drawFromDeck(gameState, 2));
+          keepTurn = true;
+          showToast(`⚡ ${target.name} zieht +2 Karten!`);
+        }
+      } else if (playedCard.type === "wild4") {
+        if (target.shield) {
+          target.shield = false;
+          actor.hand.push(...drawFromDeck(gameState, 4));
+          triggerShieldDome();
+          triggerCallout("🛡️ REFLEKT +4!", "#00f0ff");
+          showToast("🛡️ Spiegelschild reflektiert +4!");
+        } else {
+          target.hand.push(...drawFromDeck(gameState, 4));
+          keepTurn = true;
+          showToast(`🔥 ${target.name} zieht +4 Karten!`);
+        }
+      } else if (playedCard.type === "bomb") {
+        if (target.shield) {
+          target.shield = false;
+          actor.hand.push(...drawFromDeck(gameState, 3));
+          triggerShieldDome();
+          triggerCallout("🛡️ BOMBE REFLEKTIERT!", "#00f0ff");
+          showToast("🛡️ Zeitbombe (+3) zurückgeworfen!");
+        } else {
+          target.hand.push(...drawFromDeck(gameState, 3));
+          keepTurn = true;
+          showToast(`💣 ZEITBOMBE! ${target.name} zieht +3!`);
+        }
+      } else if (playedCard.type === "skip") {
+        keepTurn = true;
+        showToast(`🚫 ${target.name} wird blockiert!`);
+      } else if (playedCard.type === "shield") {
+        actor.shield = true;
+        showToast(`🛡️ Energieschild aktiviert!`);
+      }
+
+      if (actor.hand.length === 0) {
+        gameState.winner = actorRole;
+        gameState.status = "finished";
+      } else {
+        gameState.turn = keepTurn ? actorRole : targetRole;
+      }
+
+      syncState(true);
+    }
+
+    document.getElementById("drawPileBtn").addEventListener("click", () => {
+      if (!gameState || gameState.turn !== myRole || gameState.winner) return;
+      const me = gameState[myRole];
+      const drawn = drawFromDeck(gameState, 1)[0];
+      me.hand.push(drawn);
+      chronoSaid = false;
+      comboStreak = 0;
+      playSound("draw");
+      spawnCardTrail(window.innerWidth * 0.35, window.innerHeight * 0.48, window.innerWidth * 0.5, window.innerHeight - 60, "#00d2ff");
+      showToast("Karte gezogen – Gegner ist dran.");
+      gameState.turn = myRole === "p1" ? "p2" : "p1";
+      syncState(false);
+    });
+
+    document.getElementById("chronoCallBtn").addEventListener("click", () => {
+      chronoSaid = true;
+      playSound("lightning");
+      triggerFlash();
+      triggerShockwave("#ffd000", true);
+      triggerCallout("⚡ CHRONO!", "#ffd000");
+      spawnLightning(0, window.innerHeight * 0.7, window.innerWidth, window.innerHeight * 0.3, "#ffd000");
+      showToast("⚡ CHRONO! aktiviert!");
+      renderGame(false);
+    });
+
+    function runBotTurn() {
+      if (!gameState || gameState.turn !== "p2" || gameState.winner) return;
+      const bot = gameState.p2;
+      const playableIdx = bot.hand.findIndex(c => isCardPlayable(c, gameState.topCard, gameState.activeColor));
+
+      if (playableIdx !== -1) {
+        const card = bot.hand[playableIdx];
+        let chosenColor = card.color;
+        if (chosenColor === "wild") {
+          const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
+          bot.hand.forEach(c => { if (counts[c.color] !== undefined) counts[c.color]++; });
+          chosenColor = Object.keys(counts).reduce((a, b) => counts[a] >= counts[b] ? a : b);
+        }
+        executeMove("p2", playableIdx, chosenColor);
+      } else {
+        const drawn = drawFromDeck(gameState, 1)[0];
+        bot.hand.push(drawn);
+        playSound("draw");
+        showToast("NEXUS-KI zieht eine Karte.");
+        gameState.turn = "p1";
+        syncState(false);
+      }
+    }
+
+    document.getElementById("playBotBtn").addEventListener("click", () => {
+      myName = playerNameInput.value.trim() || "CyberAce";
+      localStorage.setItem("cc_name", myName);
+      mode = "bot";
+      myRole = "p1";
+      chronoSaid = false;
+      comboStreak = 0;
+      statsRecordedForMatch = false;
+      gameState = createInitialState(myName, "NEXUS-KI", true);
+      renderGame(true);
+    });
+
+    document.getElementById("createRoomBtn").addEventListener("click", async () => {
+      myName = playerNameInput.value.trim() || "Spieler 1";
+      localStorage.setItem("cc_name", myName);
+      mode = "online";
+      myRole = "p1";
+      chronoSaid = false;
+      comboStreak = 0;
+      statsRecordedForMatch = false;
+      roomCode = String(Math.floor(1000 + Math.random() * 9000));
+
+      displayRoomCode.textContent = roomCode;
+      waitingBox.classList.remove("hidden");
+      document.getElementById("waitingStatus").textContent = "Verbinde mit Arena-Server...";
+
+      gameState = createInitialState(myName, "Wartet...", false);
+
+      try {
+        const res = await fetch(`${DB_URL}/rooms/${roomCode}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(gameState)
+        });
+        if (!res.ok) {
+          document.getElementById("waitingStatus").textContent = "❌ Zugriff verweigert! Bitte Firebase Rules auf true stellen.";
+          showToast("Firebase Rules blockieren das Schreiben!");
+          return;
+        }
+        document.getElementById("waitingStatus").textContent = "✅ Arena bereit! Warte auf 2. Handy...";
+        startPolling();
+      } catch (e) {
+        document.getElementById("waitingStatus").textContent = "❌ Netzwerkfehler beim Erstellen.";
+        showToast("Netzwerkfehler beim Erstellen der Arena.");
+      }
+    });
+
+    document.getElementById("joinRoomBtn").addEventListener("click", async () => {
+      const code = roomCodeInput.value.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast("Bitte 4-stelligen Code eingeben!");
+        return;
+      }
+
+      myName = playerNameInput.value.trim() || "Spieler 2";
+      localStorage.setItem("cc_name", myName);
+
+      try {
+        const res = await fetch(`${DB_URL}/rooms/${code}.json`);
+        if (!res.ok) {
+          showToast("Firebase Rules blockieren das Lesen!");
+          return;
+        }
+        const data = await res.json();
+        if (!data) {
+          showToast("Arena nicht gefunden! Code prüfen.");
+          return;
+        }
+        mode = "online";
+        myRole = "p2";
+        roomCode = code;
+        chronoSaid = false;
+        comboStreak = 0;
+        statsRecordedForMatch = false;
+
+        data.p2.name = myName;
+        data.status = "playing";
+        data.updatedAt = Date.now();
+        gameState = data;
+
+        await fetch(`${DB_URL}/rooms/${roomCode}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(gameState)
+        });
+
+        renderGame(true);
+        startPolling();
+      } catch (e) {
+        showToast("Verbindungsfehler beim Beitreten.");
+      }
+    });
+
+    function startPolling() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (!roomCode || mode !== "online") return;
+        try {
+          const res = await fetch(`${DB_URL}/rooms/${roomCode}.json`);
+          if (!res.ok) return;
+          const remote = await res.json();
+          if (!remote) return;
+
+          if (!gameState || remote.updatedAt > gameState.updatedAt || (remote.status === "playing" && gameState.status === "waiting")) {
+            const newMove = remote.moveCount && (!gameState || remote.moveCount > (gameState.moveCount || 0));
+            gameState = remote;
+            if (newMove && remote.topCard) {
+              triggerCardOverdriveEffects(remote.topCard, remote.activeColor, false);
+            }
+            renderGame(Boolean(newMove));
+          }
+        } catch (e) {}
+      }, 1050);
+    }
+
+    function resetToLobby() {
+      clearInterval(pollTimer);
+      clearTimeout(botTimer);
+      mode = null;
+      roomCode = null;
+      gameState = null;
+      comboStreak = 0;
+      statsRecordedForMatch = false;
+      waitingBox.classList.add("hidden");
+      gameOverModal.classList.add("hidden");
+      colorModal.classList.add("hidden");
+      leaderboardModal.classList.add("hidden");
+      victoryLasers.classList.add("hidden");
+      gameScreen.classList.add("hidden");
+      lobbyScreen.classList.remove("hidden");
+    }
+
+    document.getElementById("leaveBtn").addEventListener("click", resetToLobby);
+    document.getElementById("backToLobbyBtn").addEventListener("click", resetToLobby);
+  </script>
+</body>
+</html>
